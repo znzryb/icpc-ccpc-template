@@ -1,0 +1,222 @@
+\subsection{ACL \texttt{segtree}（单点修改，精简加速版）}
+
+维护幺半群 $(S, op, e)$ 上的序列，支持单点赋值、区间求积与树上二分，单次操作 $O(\log n)$。区间一律左闭右闭 $[l, r]$，\texttt{segtree(n)} 的合法位置为 $0\dots n$，空区间 $l > r$。
+
+\textbf{接口}：\texttt{set(p, x)}、\texttt{get(p)}、\texttt{prod(l, r)}、\texttt{all\_prod()}、\texttt{max\_right(l, f)}、\texttt{min\_left(r, f)}（只读接口均为 \texttt{const}）。\texttt{max\_right}/\texttt{min\_left} 要求 \texttt{f(e()) == true}，且沿扩展方向单调。
+
+\textbf{优化说明}：去除 \texttt{log}/\texttt{bit\_ceil}，空建树免 $O(n)$ 次 \texttt{op}；树上二分采用 \texttt{\_\_builtin\_ctz} 无分支上爬并缓存 \texttt{op} 结果，原生兼容 \texttt{\#define int long long}。
+
+\begin{minted}{cpp}
+/* ACL segtree (闭区间 [l, r], 位置 0..n, 空区间 l > r) */
+template<class S, S (*op)(S, S), S (*e)()>
+struct segtree {
+    segtree(int m = 0) : n(m + 1) {
+        while (sz < n) sz *= 2;
+        d.assign(2 * sz, e());
+    }
+    segtree(const vector<S> &v) : n(v.size()) {
+        while (sz < n) sz *= 2;
+        d.assign(2 * sz, e());
+        copy(v.begin(), v.end(), d.begin() + sz);
+        for (int i = sz - 1; i; i--) update(i);
+    }
+    void set(int p, S x) {
+        d[p += sz] = x;
+        for (p >>= 1; p; p >>= 1) update(p);
+    }
+    S get(int p) const { return d[p + sz]; }
+    S all_prod() const { return d[1]; }
+    S prod(int l, int r) const {
+        if (l > r) return e();
+        S sl = e(), sr = e();
+        for (l += sz, r += sz + 1; l < r; l >>= 1, r >>= 1) {
+            if (l & 1) sl = op(sl, d[l++]);
+            if (r & 1) sr = op(d[--r], sr);
+        }
+        return op(sl, sr);
+    }
+    template<class F> int max_right(int l, F f) const {
+        if (l == n) return n - 1;
+        l += sz;
+        S sm = e();
+        do {
+            l >>= __builtin_ctz(l);
+            S t = op(sm, d[l]);
+            if (!f(t)) {
+                while (l < sz) {
+                    l *= 2;
+                    if (f(t = op(sm, d[l]))) sm = t, l++;
+                }
+                return l - sz - 1;
+            }
+            sm = t, l++;
+        } while ((l & -l) != l);
+        return n - 1;
+    }
+    template<class F> int min_left(int r, F f) const {
+        if (++r == 0) return 0;
+        r += sz;
+        S sm = e();
+        do {
+            r--;
+            if (!(r >>= __builtin_ctz(~r))) r = 1;
+            S t = op(d[r], sm);
+            if (!f(t)) {
+                while (r < sz) {
+                    r = 2 * r + 1;
+                    if (f(t = op(d[r], sm))) sm = t, r--;
+                }
+                return r + 1 - sz;
+            }
+            sm = t;
+        } while ((r & -r) != r);
+        return 0;
+    }
+
+private:
+    int n, sz = 1;
+    vector<S> d;
+    void update(int k) { d[k] = op(d[2 * k], d[2 * k + 1]); }
+};
+\end{minted}
+
+\subsection{ACL \texttt{lazy\_segtree}（区间修改，x86 性能精简版）}
+
+在 $(S, op, e)$ 上引入作用幺半群 $(F, composition, id)$，支持单点/区间修改、区间查询与树上二分，单次操作 $O(\log n)$。区间一律左闭右闭 $[l, r]$，\texttt{lazy\_segtree(n)} 的合法位置为 $0\dots n$，空区间 $l > r$。
+
+\textbf{五件套约束}：\texttt{op} 结合律、\texttt{e} 单位元；\texttt{mapping(f, x)} 施加作用 $f$；\texttt{composition(f, g)} 表示先 $g$ 后 $f$；\texttt{id} 恒等作用；作用对 \texttt{op} 满足分配律。若更新公式需区间长度，须把 \texttt{len} 存进 $S$。
+
+\textbf{优化说明}：节点采用 \texttt{Node\{d, lz\}} 同缓存行打包；\texttt{get(p)} 自底向上只读叠加祖先标记（零写回、兼容非交换 \texttt{composition}）；若 \texttt{F} 支持 \texttt{==}（自定义结构体可加 \texttt{bool operator==(const F\&) const = default;}），\texttt{push/apply/get} 自动跳过 \texttt{id()}；\texttt{S} 为内置整型时单点上拉自动早停；完整保留单点 \texttt{apply(p, f)} 且避免 \texttt{all} 宏冲突。
+
+\begin{minted}{cpp}
+/* ACL lazy_segtree (C++20, 闭区间 [l, r], 位置 0..n, 空区间 l > r)
+ * 若 F 支持 ==, push/apply/get 自动跳过 id(); struct F 可加:
+ * bool operator==(const F&) const = default;
+ */
+template<class S, S (*op)(S, S), S (*e)(),
+         class F, S (*mapping)(F, S),
+         F (*composition)(F, F), F (*id)()>
+struct lazy_segtree {
+    lazy_segtree(int n = 0) : lazy_segtree(vector<S>(n + 1, e())) {}
+    lazy_segtree(const vector<S> &v) : n(v.size()) {
+        while (sz < n) sz *= 2, lg++;
+        t.assign(2 * sz, {e(), id()});
+        for (int i = 0; i < n; i++) t[sz + i].d = v[i];
+        for (int i = sz - 1; i; i--) update(i);
+    }
+    void set(int p, S x) { p += sz; pd(p); t[p].d = x; pu(p); }
+    S get(int p) {
+        S res = t[p += sz].d;
+        for (p >>= 1; p; p >>= 1) {
+            if constexpr (has_eq) {
+                F f = t[p].lz;
+                if (!(f == id())) res = mapping(f, res);
+            } else res = mapping(t[p].lz, res);
+        }
+        return res;
+    }
+    S all_prod() { return t[1].d; }
+    S prod(int l, int r) {
+        if (l > r) return e();
+        l += sz, r += sz + 1;
+        push_lr(l, r, __builtin_ctz(l), __builtin_ctz(r));
+        S sl = e(), sr = e();
+        for (; l < r; l >>= 1, r >>= 1) {
+            if (l & 1) sl = op(sl, t[l++].d);
+            if (r & 1) sr = op(t[--r].d, sr);
+        }
+        return op(sl, sr);
+    }
+    void apply(int p, F f) {
+        if constexpr (has_eq) if (f == id()) return;
+        p += sz; pd(p); t[p].d = mapping(f, t[p].d); pu(p);
+    }
+    void apply(int l, int r, F f) {
+        if (l > r) return;
+        if constexpr (has_eq) if (f == id()) return;
+        l += sz, r += sz + 1;
+        int tl = __builtin_ctz(l), tr = __builtin_ctz(r);
+        push_lr(l, r, tl, tr);
+        for (int a = l, b = r; a < b; a >>= 1, b >>= 1) {
+            if (a & 1) all_apply(a++, f);
+            if (b & 1) all_apply(--b, f);
+        }
+        for (int i = min(tl, tr) + 1; i <= lg; i++) {
+            if (i > tl) update(l >> i);
+            if (i > tr) update((r - 1) >> i);
+        }
+    }
+    template<class G> int max_right(int l, G g) {
+        if (l == n) return n - 1;
+        l += sz; pd(l, __builtin_ctz(l));
+        S sm = e();
+        do {
+            while (l % 2 == 0) l >>= 1;
+            S x = op(sm, t[l].d);
+            if (!g(x)) {
+                while (l < sz) {
+                    push(l), l *= 2;
+                    if (g(x = op(sm, t[l].d))) sm = x, l++;
+                }
+                return l - sz - 1;
+            }
+            sm = x, l++;
+        } while ((l & -l) != l);
+        return n - 1;
+    }
+    template<class G> int min_left(int r, G g) {
+        if (++r == 0) return 0;
+        r += sz; pd(r - 1, __builtin_ctz(r));
+        S sm = e();
+        do {
+            r--;
+            while (r > 1 && r % 2) r >>= 1;
+            S x = op(t[r].d, sm);
+            if (!g(x)) {
+                while (r < sz) {
+                    push(r), r = 2 * r + 1;
+                    if (g(x = op(t[r].d, sm))) sm = x, r--;
+                }
+                return r + 1 - sz;
+            }
+            sm = x;
+        } while ((r & -r) != r);
+        return 0;
+    }
+
+private:
+    static constexpr bool has_eq =
+        requires(const F &a, const F &b) { bool(a == b); };
+    struct Node { S d; F lz; };
+    int n, sz = 1, lg = 0;
+    vector<Node> t;
+    void update(int k) { t[k].d = op(t[2 * k].d, t[2 * k + 1].d); }
+    void all_apply(int k, F f) {
+        t[k].d = mapping(f, t[k].d);
+        if (k < sz) t[k].lz = composition(f, t[k].lz);
+    }
+    void push(int k) {
+        F ef = id(), f = t[k].lz;
+        if constexpr (has_eq) if (f == ef) return;
+        t[k].lz = ef;
+        all_apply(2 * k, f), all_apply(2 * k + 1, f);
+    }
+    void pd(int k, int s = 0) {
+        for (int i = lg; i > s; i--) push(k >> i);
+    }
+    void pu(int k) {
+        for (int i = 1; i <= lg; i++) {
+            int p = k >> i;
+            S nv = op(t[2 * p].d, t[2 * p + 1].d);
+            if constexpr (is_integral_v<S>) if (nv == t[p].d) break;
+            t[p].d = nv;
+        }
+    }
+    void push_lr(int l, int r, int tl, int tr) {
+        for (int i = lg; i > min(tl, tr); i--) {
+            if (i > tl) push(l >> i);
+            if (i > tr) push((r - 1) >> i);
+        }
+    }
+};
+\end{minted}

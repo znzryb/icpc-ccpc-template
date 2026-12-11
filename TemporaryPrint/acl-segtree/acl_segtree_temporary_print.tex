@@ -1,0 +1,44 @@
+% 临时打印页：ACL 线段树（单点修改 segtree + 区间修改 lazy_segtree 合并补印版）
+% 产物：out/acl_segtree_temporary_print.pdf
+
+\documentclass{article}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{csquotes}
+
+\usepackage{xeCJK}
+\setCJKmainfont[BoldFont={Noto Serif CJK SC Bold}, ItalicFont={Kaiti SC}]{Noto Serif CJK SC}
+\setCJKsansfont[BoldFont={Noto Sans CJK SC Bold}]{Noto Sans CJK SC}
+\setCJKmonofont{Noto Sans CJK SC}
+
+\usepackage[table]{xcolor}
+\usepackage[cachedir=_minted-temporary-print]{minted}
+\usepackage[a4paper, left=2cm, right=2cm, top=2.5cm, bottom=2.5cm]{geometry}
+
+\setminted{
+	breaklines=true,
+	breakanywhere=true,
+	fontsize=\small,
+	frame=single,
+	bgcolor=gray!5,
+	tabsize=2,
+}
+\setmintedinline{breakanywhere=false}
+
+\usepackage[colorlinks=true, linkcolor=black, anchorcolor=black, citecolor=black, filecolor=black, menucolor=black, runcolor=black, urlcolor=blue]{hyperref}
+
+\setcounter{secnumdepth}{-1}
+
+\begin{document}
+
+	\begin{center}
+		{\Large \textbf{临时打印页：数据结构 · ACL 线段树（\texttt{segtree} \& \texttt{lazy\_segtree} 精简加速版）}} \\[4pt]
+		{\small 补印自 \texttt{atcoder-template/acl\_segtree.tex} \& \texttt{acl\_lazysegtree.tex}（\texttt{sections/09\_data\_structure.tex}）\quad·\quad 2026-12-11}
+	\end{center}
+
+	\vspace{0.5em}
+
+	\input{fragment.tex}
+
+\end{document}
