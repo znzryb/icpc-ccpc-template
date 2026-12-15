@@ -1,6 +1,6 @@
 # ACL 线段树补印页
 
-在本目录运行 `./build.sh`，生成两份页码相同的 A4 文档。打印用黑白版，保留白底、黑字、行号星标和代码左边线。两份都用 XeLaTeX 和 minted 各编译两遍，等宽字体优先选 JetBrains Mono NL，也可用 DejaVu Sans Mono。
+在本目录运行 `./build.sh`，生成两份页码相同的 8 页 A4 文档。已印前 5 页时，可只补印第 6 至 8 页的 9 个常用示例。黑白版保留白底、黑字、行号星标和代码左边线。两份都用 XeLaTeX 和 minted 各编译两遍，等宽字体优先选 JetBrains Mono NL，也可用 DejaVu Sans Mono。
 
 - 黑白打印版 `out/acl_segtree_temporary_print_bw.pdf`
 - 彩色阅读版 `out/acl_segtree_temporary_print.pdf`
@@ -11,6 +11,11 @@
 | 2 | 单点修改与区间最大值。只抄主体时去掉星标行内的 `check(...);` 和第 26 至 45 行。 |
 | 3–4 | Lazy 主体、类内检查、树形输出和区间仿射求和。只抄主体时去掉第 3 页星标行内的 `check(...);`，页末补 `};`。 |
 | 5 | 按方向选抄 `max_right` 或 `min_left`。单点树删掉星标行内的 `down` 和 `push` 调用，补上成员函数的 `const`。 |
+| 6 | 单点树 4 例。区间最大值、最大子段和、第 k 个 1 与左右边界、含负数时找首个达标的前缀。 |
+| 7 | 区间加 3 例。区间求和、最小代价位置的权值和、权值线段树求最小众数。 |
+| 8 | 复合标记 2 例。仿射更新维护一至三次幂和、赋值与加法维护和、最值及最左最大值位置。 |
+
+从 [常用示例](examples.inc) 中选一个 `namespace`，抄其中的配置，配上对应的树和 `using ll = long long;`。示例按 `1..n` 建树，`a[0] = e()`。`counts` 需要两个方向的树上二分，`prefix` 只需要 `max_right`。每个自定义节点和标记的打印顺序与字段声明一致，无需打印时可以略去 `operator<<`。
 
 ## 代码与校验
 
@@ -21,10 +26,10 @@ g++ -std=gnu++20 -O2 acl-tree-debug.cpp -o /tmp/acl-tree-demo
 /tmp/acl-tree-demo 2>&1 | diff -u debug-output.txt -
 ```
 
-两版从同一份 [fragment.tex](fragment.tex) 排印演示程序、[输出样例](debug-output.txt) 和 [树上二分](search.inc)。修改源码行数后同步检查取行范围、星标和第 3、4 页的分界。若修改演示用例，重新核对输出样例。
+两版从同一份 [fragment.tex](fragment.tex) 排印演示程序、[输出样例](debug-output.txt)、[树上二分](search.inc) 和常用示例。修改源码行数后同步检查取行范围、星标和分页。若修改演示用例，重新核对输出样例。
 
 ## 适用范围
 
 区间采用闭区间。合并需满足结合律并有双侧单位元。Lazy 需要能在节点上直接计算更新并按先旧后新的顺序合成标记。若更新依赖长度或位置，将它们保存在节点中。需要条件下钻的 Segment Tree Beats、动态开点或可持久化题目需另选结构。
 
-本目录维护独立的手抄版，不参与主模板编译。原有 9 个配置示例见 [单点树 4 例](../../atcoder-template/acl_segtree.tex) 和 [Lazy 树 5 例](../../atcoder-template/acl_lazysegtree.tex)。
+本目录维护独立的手抄版，不参与主模板编译。第 6 至 8 页改编自 [单点树 4 例](../../atcoder-template/acl_segtree.tex) 和 [Lazy 树 5 例](../../atcoder-template/acl_lazysegtree.tex)，补上了类内断言和树形打印所需的运算符。

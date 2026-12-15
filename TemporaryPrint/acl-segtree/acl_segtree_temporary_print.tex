@@ -19,7 +19,7 @@
 \usepackage{xcolor,booktabs}
 \usepackage{minted}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={ACL 线段树・树形打印与类内断言}}
+\hypersetup{pdftitle={ACL 线段树・树形打印、类内断言与常用示例}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
@@ -63,7 +63,7 @@
 \newcommand{\Bottom}[1]{%
   \par\vskip 7pt plus 1fill\Divider\vskip 5pt
   {\fontsize{8.5}{10}\selectfont\color{Label}
-   \textbf{函数指针版}\quad #1\hfill\texttt{0\thepage\enspace / \enspace 05}\par}}
+   \textbf{函数指针版}\quad #1\hfill\texttt{0\thepage\enspace / \enspace 08}\par}}
 \newcommand{\Block}[3]{%
   \par\vskip 9pt plus 1fill
   {\fontsize{12}{15}\selectfont\bfseries{\color{Accent}\texttt{#1}}\quad #2%
@@ -98,6 +98,8 @@
     xleftmargin=25pt,fontsize=\ListSize]{cpp}{#1}}
 \newcommand{\Demo}[2]{%
   \inputminted[firstline=#1,lastline=#2,xleftmargin=6pt,fontsize=\DemoSize]{cpp}{acl-tree-debug.cpp}}
+\newcommand{\Example}[2]{%
+  \inputminted[firstline=#1,lastline=#2,xleftmargin=6pt,fontsize=\DemoSize]{cpp}{examples.inc}}
 \newcommand{\ListSize}{\fontsize{9}{10.7}\selectfont}
 \newcommand{\DemoSize}{\fontsize{9.6}{11.6}\selectfont}
 

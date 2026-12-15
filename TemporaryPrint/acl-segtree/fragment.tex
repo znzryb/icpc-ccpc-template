@@ -39,7 +39,7 @@ Lazy 的 \Code{dump} & 带上祖先标记再验证实际值 & 父子两层的标
 \Note{默认保留 0 号位。叶子数补齐到 2 的幂后，完全落在数组外的节点会标为 \Code{PAD}。打印只读，不改变树的状态。}
 \smallskip
 \Note{这些断言检验实际走到的节点和标记。输入没有触发的错误仍可能漏检。}
-\Bottom{单点树见第 2 页，Lazy 树见第 3、4 页，两个方向的树上二分见第 5 页。}
+\Bottom{单点树见第 2 页，Lazy 树见第 3、4 页，树上二分见第 5 页。常用示例见第 6 至 8 页。}
 
 \PageTitle{单点修改 / segtree}{POINT UPDATE}
 \Note{\Code{seg(m)} 的位置是 \Code{0..m}，\Code{seg(a)} 保持原数组下标。\Code{prod(l, r)} 使用闭区间。\Code{l > r} 时返回 \Code{e()}。}
@@ -76,11 +76,12 @@ Lazy 的 \Code{dump} & 带上祖先标记再验证实际值 & 父子两层的标
 \Block{02}{向左找最远合法端点}{首项就不满足时返回 \Code{r + 1}}
 \Listing{search.inc}{20}{38}{1}{4,11}
 \Block{03}{例题用法}{真实下标为 \Code{1..n}}
-\Note{在最大值树中，从 \Code{l} 向右找第一个不小于 \Code{v} 的数。让判定表示“还没找到”，答案越过 \Code{n} 就是无解。}
+\Note{在最大值树中找第一个不小于 \Code{v} 的数。判定表示“还没找到”，向右越过 \Code{n} 或向左越过 1 就是无解。}
 \begin{minted}[fontsize=\small]{cpp}
 int p = seg.max_right(l, [&](S mx) { return mx < v; }) + 1;
+int q = seg.min_left(r,  [&](S mx) { return mx < v; }) - 1;
 \end{minted}
-\Note{要求 \Code{v > e()}。若 \Code{v == LLONG_MIN}，每个值都满足条件，直接取第一个有效位置。}
+\Note{要求 \Code{v > e()}。若 \Code{v == LLONG_MIN}，直接取起点 \Code{l} 或 \Code{r}。第 6 页的第 k 个 1 也用“还没找到”的写法。}
 \smallskip
 \Note{在非负的求和树中，从 \Code{r} 向左找区间和不超过 \Code{k} 的最左位置。要求 \Code{k >= 0}，用 \Code{max} 排除 0 号位。}
 \begin{minted}[fontsize=\small]{cpp}
@@ -88,3 +89,41 @@ int l = max<int>(1, seg.min_left(r, [&](S x) { return x.sum <= k; }));
 \end{minted}
 \Note{若允许负数，直接用区间和判定可能失去单调性。向右找首次达标时可改用最大前缀和。}
 \Bottom{判定写成 \Code{bool g(S x)}，可以捕获局部变量。\Code{g(e())} 须为真，沿扩展方向至多从真变假一次。}
+
+\PageTitle{常用示例 / 单点修改}{POINT EXAMPLES}
+\Note{配第 2 页。各例独立，用 \Code{using ll = long long;}，下标为 \Code{1..n}，\Code{a[0] = e()}。例 03、04 还需第 5 页的二分。}
+\renewcommand{\DemoSize}{\fontsize{9.25}{9.95}\selectfont}
+\Block{01}{单点赋值，区间最大值}{全负数也要取到真实最大值}
+\Example{7}{11}
+\Block{02}{最大子段和}{子段非空，跨中点的答案为左后缀加右前缀}
+\Example{16}{34}
+\Block{03}{第 k 个 1 与左右边界}{\Code{kth} 用 0/1 序列，查区间和 $\le k$ 的最远边界时要求元素和 k 均非负}
+\Example{39}{52}
+\Block{04}{含负数时找首个前缀和达标的位置}{从 l 起累加，第一次达到或超过 k 时返回下标，无解返回 \Code{-1}}
+\Example{57}{76}
+\Note{用 \Code{leaf(x)} 建叶子。例如 \Code{[4, -7, 6]} 的前缀和是 \Code{4, -3, 3}，最大前缀和始终为 4。找首次达到 4 应返回 1。}
+\Bottom{只开断言时保留 \Code{operator==}，打印时再抄 \Code{operator<<}。输出字段与结构体声明顺序一致。}
+
+\PageTitle{常用示例 / 区间加}{LAZY EXAMPLES 1/2}
+\Note{每题选抄一例，配第 3、4 页。用 \Code{using ll = long long;}，真实叶子为 \Code{1..n}，\Code{a[0] = e()}。标记 \Code{F} 是增量。}
+\renewcommand{\DemoSize}{\fontsize{9.25}{9.95}\selectfont}
+\Block{05}{区间加，区间求和}{空节点长度为 0，值为 0 的真实叶子长度仍为 1}
+\Example{81}{96}
+\Block{06}{最小代价位置的权值和}{代价相同才累加权值，初始权值先取模到 \Code{[0, MOD)}}
+\Example{101}{122}
+\Note{区间加只改变代价。例如代价为 \Code{[2, 5, 2]}、权值为 \Code{[3, 7, 4]}，整段加 1 后，最小代价变成 3，权值和仍为 7。}
+\Block{07}{权值线段树求最小众数}{离散化后按值建叶子，频次相同取较小的原值}
+\Example{127}{147}
+\Note{\Code{l, r} 是值域编号。频次应始终非负。若 \Code{ans.cnt == 0}，当前集合为空。否则众数为 \Code{ans.value}。}
+\Bottom{用 \Code{Seg seg(n)} 时所有位置初始为 \Code{e()}。先设好每个真实叶子，再做区间更新。}
+
+\PageTitle{常用示例 / 仿射与赋值}{LAZY EXAMPLES 2/2}
+\Note{配第 3、4 页，用 \Code{using ll = long long;}。下标为 \Code{1..n}，\Code{a[0] = e()}。合成标记时先执行 g，再执行 f。}
+\renewcommand{\DemoSize}{\fontsize{9.1}{9.65}\selectfont}
+\Block{08}{仿射修改，一至三次幂和}{加 v 用 \Code{{1, v}}，乘 v 用 \Code{{v, 0}}，赋值 v 用 \Code{{0, v}}}
+\Example{152}{179}
+\Note{标记 \Code{{m, a}} 表示 \Code{x = m*x + a}。先把 m、a 归一到 \Code{[0, MOD)}。更换模数后需重新检查三次项是否溢出。}
+\Block{09}{赋值与加法，维护和、最值及最左最大值位置}{最大值并列取左，整段赋值后取左端点}
+\Example{184}{220}
+\Note{赋值用 \Code{seg.apply(l, r, {true, v, 0})}，加法用 \Code{seg.apply(l, r, {false, 0, v})}。赋值为 0 时也要设 \Code{true}。}
+\Bottom{例 08 的 \Code{s1, s2, s3} 分别为一次、二次、三次幂和。例 09 的 \Code{mx_pos} 是原数组下标。}
