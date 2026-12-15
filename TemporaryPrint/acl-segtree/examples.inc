@@ -1,5 +1,5 @@
 // 每题只需抄对应 namespace 内的代码。下标 1..n，a[0] = e()。
-// counts 和 prefix 使用第 5 页的单点树二分。调试输出函数可以单独省略。
+// counts 和 prefix 使用末页的单点树二分。调试输出函数可以单独省略。
 using ll = long long;
 
 // ACL_EXAMPLE: seg_point_max

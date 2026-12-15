@@ -52,7 +52,7 @@
 \newcommand{\Code}[1]{\texttt{\detokenize{#1}}}
 \newcommand{\Divider}{\par\nointerlineskip{\color{Rule}\hrule height .55pt}}
 \newcommand{\PageTitle}[2]{%
-  \clearpage\color{Ink}
+  \clearpage\phantomsection\color{Ink}
   \pdfbookmark[1]{#1}{page-\thepage}
   {\fontsize{9}{11}\selectfont\bfseries\color{Accent}ICPC / CCPC\qquad
     \texttt{ACL\enspace / \enspace SEGMENT TREE}\hfill
