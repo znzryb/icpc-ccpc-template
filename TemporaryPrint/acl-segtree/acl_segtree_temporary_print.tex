@@ -1,45 +1,108 @@
-% 临时打印页：ACL 线段树（单点修改 segtree + 区间修改 lazy_segtree 合并补印版）
-% 产物：out/acl_segtree_temporary_print.pdf
-
-\documentclass{article}
-
-\usepackage{amsmath}
-\usepackage{amssymb}
-\usepackage{csquotes}
-
+% 仅供 TemporaryPrint/acl-segtree 补印，主模板不引用本文件。
+\documentclass[a4paper,10pt]{article}
+\usepackage[margin=12mm,top=10mm,bottom=10mm]{geometry}
 \usepackage{xeCJK}
-\setCJKmainfont[BoldFont={Noto Serif CJK SC Bold}, ItalicFont={Kaiti SC}]{Noto Serif CJK SC}
+\renewcommand{\familydefault}{\sfdefault}
+\setCJKmainfont[BoldFont={Noto Sans CJK SC Bold}]{Noto Sans CJK SC}
 \setCJKsansfont[BoldFont={Noto Sans CJK SC Bold}]{Noto Sans CJK SC}
 \setCJKmonofont{Noto Sans CJK SC}
-\usepackage{multicol}
+\IfFontExistsTF{JetBrains Mono NL}
+  {\setmonofont[BoldFont={JetBrains Mono NL Bold}]{JetBrains Mono NL}}
+  {\setmonofont{DejaVu Sans Mono}}
+% 树枝必须与 ASCII 等宽，避免 CJK 字间距把父子连线错开。
+\xeCJKDeclareCharClass{Default}{"2500 -> "257F}
 
-\usepackage[table]{xcolor}
-\usepackage[cachedir=_minted-temporary-print]{minted}
-\usepackage[a4paper, left=2cm, right=2cm, top=2.5cm, bottom=2.5cm]{geometry}
+\ifdefined\BlackWhite
+  \PassOptionsToPackage{gray}{xcolor}
+  \PassOptionsToPackage{cachedir=_minted-temporary-print-bw}{minted}
+\else
+  \PassOptionsToPackage{cachedir=_minted-temporary-print}{minted}
+\fi
+\usepackage{xcolor,booktabs}
+\usepackage{minted}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={ACL 线段树・树形打印与类内断言}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\topsep}{0pt}
+\setlength{\partopsep}{0pt}
+% 固定代码基线，避免字体行框或制表符号撑开单行、切断树枝。
+\fvset{formatcom=\setlength{\lineskiplimit}{-5pt}}
+\newcommand{\TreeSize}{\fontsize{11.5}{17.3}\selectfont}
+\setminted{breaklines=false,numbersep=7pt,tabsize=4}
+\ifdefined\BlackWhite
+  % 省墨版保留字重、行号和星号，不使用大面积底色。
+  \colorlet{Ink}{black}
+  \colorlet{Accent}{black}
+  \colorlet{Tag}{black}
+  \colorlet{Label}{black}
+  \definecolor{Rule}{gray}{0.30}
+  \setminted{style=bw,frame=leftline,rulecolor=\color{Rule},framerule=.6pt,framesep=5pt}
+  \newcommand{\Edition}{黑白打印}
+\else
+  \definecolor{Ink}{HTML}{15283C}
+  \definecolor{Accent}{HTML}{006562}
+  \definecolor{Tag}{HTML}{9F3F1A}
+  \definecolor{Label}{HTML}{435C70}
+  \definecolor{Rule}{HTML}{A3B9C0}
+  \definecolor{Paper}{HTML}{F2F6F7}
+  \setminted{style=tango,bgcolor=Paper,framesep=3pt}
+  \newcommand{\Edition}{彩色阅读}
+\fi
 
-\setminted{
-	breaklines=true,
-	breakanywhere=true,
-	fontsize=\small,
-	frame=single,
-	bgcolor=gray!5,
-	tabsize=2,
-}
-\setmintedinline{breakanywhere=false}
+\newcommand{\Code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Divider}{\par\nointerlineskip{\color{Rule}\hrule height .55pt}}
+\newcommand{\PageTitle}[2]{%
+  \clearpage\color{Ink}
+  \pdfbookmark[1]{#1}{page-\thepage}
+  {\fontsize{9}{11}\selectfont\bfseries\color{Accent}ICPC / CCPC\qquad
+    \texttt{ACL\enspace / \enspace SEGMENT TREE}\hfill
+    \Edition\quad\texttt{C++20\enspace / \enspace #2}\par}
+  \vskip 5pt\Divider\vskip 7pt
+  {\fontsize{19}{23}\selectfont\bfseries #1\hfill{\color{Accent}0\thepage}\par}
+  \vskip 5pt}
+\newcommand{\Bottom}[1]{%
+  \par\vskip 7pt plus 1fill\Divider\vskip 5pt
+  {\fontsize{8.5}{10}\selectfont\color{Label}
+   \textbf{函数指针版}\quad #1\hfill\texttt{0\thepage\enspace / \enspace 05}\par}}
+\newcommand{\Block}[3]{%
+  \par\vskip 9pt plus 1fill
+  {\fontsize{12}{15}\selectfont\bfseries{\color{Accent}\texttt{#1}}\quad #2%
+   \hfill{\fontsize{9}{11}\selectfont\mdseries\color{Label}#3}\par}
+  \vskip 5pt}
+\newcommand{\Note}[1]{{\fontsize{9.5}{12.5}\selectfont #1\par}}
 
-\usepackage[colorlinks=true, linkcolor=black, anchorcolor=black, citecolor=black, filecolor=black, menucolor=black, runcolor=black, urlcolor=blue]{hyperref}
+% 两个版本共用星号标注。代码、行号、分页及选抄说明保持一致。
+\ExplSyntaxOn
+% 直接排版程序输出，字段强调不写入样例文件。
+\cs_new_protected:Npn \TreeFields #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_replace_all:Nnn \l_tmpa_tl {now=} {\color{Accent}\bfseries now=}
+    \tl_replace_all:Nnn \l_tmpa_tl {lz=} {\color{Tag}\mdseries\textbf{lz=}}
+    \tl_use:N \l_tmpa_tl
+  }
+\clist_new:N \l_acl_marks_clist
+\NewDocumentCommand{\Marks}{m}{\clist_set:Nn \l_acl_marks_clist {#1}}
+\cs_generate_variant:Nn \clist_if_in:NnTF {Ne}
+\renewcommand{\theFancyVerbLine}{%
+  \ttfamily\fontsize{7.8}{8}\selectfont
+  \clist_if_in:NeTF \l_acl_marks_clist {\arabic{FancyVerbLine}}
+    {\bfseries\color{Accent}*\thinspace}{\color{Label}}
+  \arabic{FancyVerbLine}}
+\ExplSyntaxOff
 
-\setcounter{secnumdepth}{-1}
+% #1 文件，#2 和 #3 源文件行号，#4 该代码块的印刷起始行号，#5 标星行。
+\newcommand{\Listing}[5]{%
+  \Marks{#5}%
+  \inputminted[firstline=#2,lastline=#3,linenos,firstnumber=#4,
+    xleftmargin=25pt,fontsize=\ListSize]{cpp}{#1}}
+\newcommand{\Demo}[2]{%
+  \inputminted[firstline=#1,lastline=#2,xleftmargin=6pt,fontsize=\DemoSize]{cpp}{acl-tree-debug.cpp}}
+\newcommand{\ListSize}{\fontsize{9}{10.7}\selectfont}
+\newcommand{\DemoSize}{\fontsize{9.6}{11.6}\selectfont}
 
 \begin{document}
-
-	\begin{center}
-		{\Large \textbf{临时打印页：数据结构 · ACL 线段树（\texttt{segtree} \& \texttt{lazy\_segtree} 精简加速版）}} \\[4pt]
-		{\small 补印自 \texttt{atcoder-template/acl\_segtree.tex} \& \texttt{acl\_lazysegtree.tex}（\texttt{sections/09\_data\_structure.tex}）\quad·\quad 2026-12-15}
-	\end{center}
-
-	\vspace{0.5em}
-
-	\input{fragment.tex}
-
+\input{fragment.tex}
 \end{document}

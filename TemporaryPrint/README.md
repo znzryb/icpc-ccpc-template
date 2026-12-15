@@ -16,7 +16,7 @@ TemporaryPrint/
 ├── recursive-debug/       ← 递归调试 DEBUG 与 debug（2026-10-18）
 ├── make-formatter/        ← 自定义类型 formatter 宏与用法（2026-10-12）
 ├── argv/                  ← 命令行参数 argc / argv（checker 接文件名、生成器传种子，2026-11-03）
-└── acl-segtree/           ← ACL 单点 segtree + 区间 lazy_segtree 精简加速版合印（含限制、避坑与树上二分速查，2026-12-15 更新）
+└── acl-segtree/           ← ACL 线段树、树形打印、类内断言与树上二分（彩色和黑白两版，2026-12-15 更新）
 ```
 
 每个子文件夹固定这几样：
@@ -41,3 +41,4 @@ TemporaryPrint/
   片段用到 tikz / forest / tcolorbox 时自己按主文档补宏包。
 - minted cachedir 是 `_minted-temporary-print`，与主文档分开。
 - 各子目录的 `out/` 不进版本库（`.gitignore`：`TemporaryPrint/*/out/`）。
+- [ACL 线段树](acl-segtree/README.md) 是独立手抄版，直接排印本目录的 C++ 演示程序。运行一次 `./build.sh` 同时生成彩色阅读版和黑白打印版。

@@ -1,610 +1,90 @@
-\subsection{使用边界、避坑与树上二分速查}
+\PageTitle{一次打印整棵线段树}{DEBUG / LOCAL}
+\Note{开启 \Code{LOCAL} 后，类内的 \Code{operator<<} 支持 \Code{debug(seg)} 和 \Code{cerr << seg}。下列两棵树均为演示程序的实际输出。}
 
-\textbf{什么时候能直接套本模板？}只要题目同时满足两件事：
-(1) 两个相邻区间的信息能 $O(1)$ 合并（写进 \texttt{op}）；
-(2) 若需要区间修改，修改能打包成懒标记、能互相叠加（\texttt{composition}），且能在\textbf{不往下拆区间}的前提下直接算出新节点值（\texttt{mapping}）。
+\Block{01}{单点赋值，区间最大值}{根在上方，每行一个节点}
+\begin{minipage}[c]{.50\linewidth}
+  \textbf{操作}\par
+  \inputminted[firstline=162,lastline=164,autogobble,fontsize=\small]{cpp}{acl-tree-debug.cpp}
+  \Note{把位置 2 改成 6 后，沿着节点 \texttt{\#6}、\texttt{\#3}、\texttt{\#1} 向上更新。\\这三个节点的最大值都是 6。}
+\end{minipage}\hfill
+\begin{minipage}[c]{.44\linewidth}
+  \VerbatimInput[firstline=1,lastline=8,fontsize=\TreeSize]{debug-output.txt}
+\end{minipage}
 
-\subsubsection{一、原理决定的「做不了」的场景}
-
-遇到以下需求，直接换普通递归或动态开点线段树：
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
-	\item \textbf{吉司机线段树（Segment Tree Beats）与势能线段树}：例如区间对 $v$ 取 $\min$ 并查区间和、区间开根号/取模。这类题打标记时可能算不出新区间和、必须临时决定继续下钻儿子，而本模板要求 \texttt{mapping(f, x)} 直接 $O(1)$ 给出结果，无法中途下放。
-	\item \textbf{动态开点、可持久化（主席树）、线段树合并与分裂}：底层是定长数组，值域 $10^9$ 不离散化、需要保留历史版本或合并两棵树时不能用本模板。
-	\item \textbf{李超线段树等依赖「区间中点比较」的特殊结构}：\texttt{op} 和 \texttt{mapping} 拿不到节点区间边界 $[L, R]$。
-\end{itemize}
-
-\subsubsection{二、使用接口时的硬性约束（最容易 WA 的地方）}
-
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
-	\item \textbf{\texttt{op} 和 \texttt{mapping} 拿不到区间长度和下标}：更新需要长度（如区间加求和）或需要位置（如最值位置）时，必须把 \texttt{len}、\texttt{left} 存进节点结构体 \texttt{S} 里，由 \texttt{op} 一起合并。
-	\item \textbf{\texttt{e()} 必须是真单位元}：严格满足 \texttt{op(e(), x) == x} 且 \texttt{op(x, e()) == x}。负数区间最大值不能用 $0$（应为 $-\infty$）；最大子段和等建议在 \texttt{S} 里加 \texttt{bool empty} 表示空区间。
-	\item \textbf{\texttt{composition(f, g)} 顺序一定是「先 \texttt{g} 后 \texttt{f}」}：\texttt{f} 是新来的标记，\texttt{g} 是节点上原本的旧标记；区间赋值或仿射变换 $ax+b$ 写反必 WA。
-	\item \textbf{函数参数必须是全局函数}：\texttt{op / e / mapping / composition / id} 不能是捕获局部变量的 lambda；若模数 \texttt{MOD} 是输入的，需放全局变量。
-	\item \textbf{自定义标记 \texttt{struct F} 建议加一行 \texttt{==}}：加上 \texttt{bool operator==(const F\&) const = default;} 后，\texttt{push / apply / get} 自动跳过空标记 \texttt{id()} 提速（不加也正确，只是略慢）。
-\end{itemize}
-
-\subsubsection{三、树上二分 \texttt{max\_right} / \texttt{min\_left} 速查}
-
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
-	\item \textbf{核心含义}：判定函数 \texttt{f(S x)} 的参数 \texttt{x} 是\textbf{当前试探区间的整段 \texttt{prod} 值}，不是单个元素。必须满足 \texttt{f(e()) == true}，且沿扩展方向真假最多从 \texttt{true} 变 \texttt{false} 一次（有负数时不能拿区间和判单调，需维护区间最大前缀和 \texttt{pre}）。
-	\item \textbf{\texttt{max\_right(l, f)}}：返回最大的闭区间右端点 $r$，使 \texttt{f(prod(l, r)) == true}；连 $a_l$ 都不满足时返回 $l-1$，全满足返回末尾下标。
-	\item \textbf{\texttt{min\_left(r, f)}}：返回最小的闭区间左端点 $l$，使 \texttt{f(prod(l, r)) == true}；连 $a_r$ 都不满足时返回 $r+1$。\textbf{1-based 坑}：$0$ 号位是单位元，若 $[1, r]$ 全满足会跨过 $1$ 返回 $0$，求合法最左端须取 \texttt{max(1, l)}。
-	\item \textbf{实战口诀}：(1) \textbf{求合法最远端}（如区间和 $\le x$）：\texttt{f} 写「当前合法」，直接用返回值；(2) \textbf{求首个命中点}（如首个 $\ge x$ 或第 $k$ 个 $1$）：\texttt{f} 写反条件「还没命中」，\texttt{max\_right} 返回值 $+1$、\texttt{min\_left} 返回值 $-1$，越界即无解。
-\end{itemize}
-
-\begin{minted}{cpp}
-// 套路 A：求合法最远端（非负数组，1-based）
-int r = seg.max_right(l, [&](S sum) { return sum <= x; });
-int l = max(1, seg.min_left(r, [&](S sum) { return sum <= x; })); // 排除 0 号单位元
-// 套路 B：求首个命中点（f 写“还没命中”，结果 ±1；越界即无解）
-int first_ge_right = seg.max_right(l, [&](S mx) { return mx < x; }) + 1; // > n 则无解
-int first_ge_left  = seg.min_left(r,  [&](S mx) { return mx < x; }) - 1; // < 1 则无解
-int kth_one        = seg.max_right(1, [&](S cnt) { return cnt < k; }) + 1; // 先判 all_prod() >= k
+\Block{02}{区间仿射更新，区间求和}{保留未下传的标记}
+\Note{初值为 \Code{[1, 2, 3, 4]}。先给左半段加 3，再把全段乘 2，随即打印。}
+\begin{minted}[fontsize=\small]{cpp}
+seg.apply(0, 1, {1, 3});   seg.apply(0, 3, {2, 0});   debug(seg);
 \end{minted}
-\newpage
+{\let\FancyVerbFormatText\TreeFields
+\VerbatimInput[firstline=9,lastline=16,fontsize=\TreeSize,xleftmargin=6pt]{debug-output.txt}}
+\smallskip
+\Note{\Code{d} 是节点里存的值，\Code{now} 是计入祖先标记后的值，\Code{lz} 是本节点尚未传给孩子的标记。叶子没有 \Code{lz}。}
+\smallskip
+\Note{看节点 \texttt{\#4}。叶子里仍存着 1。先算父节点的加 3，再算根的乘 2，实际值为 \Code{(1 + 3) * 2 = 8}。}
 
-\subsection{ACL \texttt{segtree}（单点修改，精简加速版）}
+\Block{03}{建树和修改自动检查}{调用处无需写 assert}
+{\small\renewcommand{\arraystretch}{1.65}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+\textbf{类内调用位置} & \textbf{检查内容} & \textbf{实测能拦下的错误}\\
+\midrule
+构造、\Code{set}、\Code{pull}、\Code{put} & 左右合并空节点都应得到原值 & 负数最大值的 \Code{e()} 写成 0\\
+Lazy 的 \Code{check} & 恒等标记不改变节点的任一字段 & 仿射 \Code{id()} 写成 \texttt{\{0, 0\}}\\
+Lazy 的 \Code{put} & 用孩子和本层标记还原父节点 & 同一段先加后乘却写反顺序\\
+Lazy 的 \Code{dump} & 带上祖先标记再验证实际值 & 父子两层的标记合成顺序写反\\
+\bottomrule
+\end{tabular*}\par}
+\medskip
+\Note{默认保留 0 号位。叶子数补齐到 2 的幂后，完全落在数组外的节点会标为 \Code{PAD}。打印只读，不改变树的状态。}
+\smallskip
+\Note{这些断言检验实际走到的节点和标记。输入没有触发的错误仍可能漏检。}
+\Bottom{单点树见第 2 页，Lazy 树见第 3、4 页，两个方向的树上二分见第 5 页。}
 
-维护幺半群 $(S, op, e)$ 上的序列，支持单点赋值、区间求积与树上二分，单次操作 $O(\log n)$。区间一律左闭右闭 $[l, r]$，\texttt{segtree(n)} 的合法位置为 $0\dots n$，空区间 $l > r$。
+\PageTitle{单点修改 / segtree}{POINT UPDATE}
+\Note{\Code{seg(m)} 的位置是 \Code{0..m}，\Code{seg(a)} 保持原数组下标。\Code{prod(l, r)} 使用闭区间。\Code{l > r} 时返回 \Code{e()}。}
+\Listing{acl-tree-debug.cpp}{13}{58}{1}{5,7,10,12}
+\Block{01}{示例配置与调用}{全负数也能查询最大值}
+\Demo{157}{165}
+\Note{\textbf{手抄精简版}\quad 只略去带星号行内的 \Code{check(...);} 和第 26 至 45 行，保留第 46 行的 \texttt{\};}。}
+\Bottom{使用 C++20 和 \Code{using namespace std}。调试宏沿用仓库的 \Code{debug(x)}，直接用 \Code{cerr} 也可以。}
 
-\textbf{接口}：\texttt{set(p, x)}、\texttt{get(p)}、\texttt{prod(l, r)}、\texttt{all\_prod()}、\texttt{max\_right(l, f)}、\texttt{min\_left(r, f)}（只读接口均为 \texttt{const}）。\texttt{max\_right}/\texttt{min\_left} 要求 \texttt{f(e()) == true}，且沿扩展方向单调。
+\PageTitle{区间修改 / lazy\_segtree}{LAZY 1/2}
+\Note{\Code{S} 为节点，\Code{F} 为标记。\Code{composition(f, g)} 先执行旧标记 g，再执行新标记 f。星号标出调用检查的位置。}
+\renewcommand{\ListSize}{\fontsize{9.05}{9.9}\selectfont}
+\Listing{acl-tree-debug.cpp}{61}{126}{1}{11,14,17,21,33}
+\Note{\textbf{手抄精简版}\quad 略去带星号行内的 \Code{check(...);}，在本页末尾补 \texttt{\};}。调试版继续抄第 4 页的类内代码。}
+\Bottom{上拉后检查合并结果，打标记后检查更新结果。\Code{get} 自底向上只读地叠加标记。}
 
-\textbf{优化说明}：去除 \texttt{log}/\texttt{bit\_ceil}，空建树免 $O(n)$ 次 \texttt{op}；树上二分采用 \texttt{\_\_builtin\_ctz} 无分支上爬并缓存 \texttt{op} 结果，原生兼容 \texttt{\#define int long long}。
+\PageTitle{类内检查与打印 / lazy\_segtree}{LAZY 2/2}
+\Note{接第 3 页。\Code{d[p]} 已含本层标记，计算 \Code{now} 时只补祖先标记，递归到孩子前再合成两层标记。}
+\renewcommand{\ListSize}{\fontsize{9.35}{10.5}\selectfont}
+\Listing{acl-tree-debug.cpp}{127}{154}{67}{70,71,72,85}
+\Block{01}{仿射更新的完整配置}{第 1 页样例，下标从 0 开始}
+\renewcommand{\DemoSize}{\fontsize{9.3}{10.65}\selectfont}
+\Demo{169}{195}
+\Note{\Code{S} 输出和与长度，\Code{F} 输出乘数和加数。即使初始值都是 0，也要把每个真实叶子设为 \texttt{\{0, 1\}}。}
+\smallskip
+\Note{\textbf{调试版}\quad 星号标出类内断言。开启 \Code{LOCAL} 时请保留断言，避免定义 \Code{NDEBUG}。关闭 \Code{LOCAL} 后 \Code{check} 为空。}
+\Bottom{断言需要 \Code{S} 支持 \Code{==}。打印自定义节点和标记时，分别定义输出字段，示例覆盖全部字段。}
 
-\begin{minted}{cpp}
-/* ACL segtree (闭区间 [l, r], 位置 0..n, 空区间 l > r) */
-template<class S, S (*op)(S, S), S (*e)()>
-struct segtree {
-    segtree(int m = 0) : n(m + 1) {
-        while (sz < n) sz *= 2;
-        d.assign(2 * sz, e());
-    }
-    segtree(const vector<S> &v) : n(v.size()) {
-        while (sz < n) sz *= 2;
-        d.assign(2 * sz, e());
-        copy(v.begin(), v.end(), d.begin() + sz);
-        for (int i = sz - 1; i; i--) update(i);
-    }
-    void set(int p, S x) {
-        d[p += sz] = x;
-        for (p >>= 1; p; p >>= 1) update(p);
-    }
-    S get(int p) const { return d[p + sz]; }
-    S all_prod() const { return d[1]; }
-    S prod(int l, int r) const {
-        if (l > r) return e();
-        S sl = e(), sr = e();
-        for (l += sz, r += sz + 1; l < r; l >>= 1, r >>= 1) {
-            if (l & 1) sl = op(sl, d[l++]);
-            if (r & 1) sr = op(d[--r], sr);
-        }
-        return op(sl, sr);
-    }
-    template<class F> int max_right(int l, F f) const {
-        if (l == n) return n - 1;
-        l += sz;
-        S sm = e();
-        do {
-            l >>= __builtin_ctz(l);
-            S t = op(sm, d[l]);
-            if (!f(t)) {
-                while (l < sz) {
-                    l *= 2;
-                    if (f(t = op(sm, d[l]))) sm = t, l++;
-                }
-                return l - sz - 1;
-            }
-            sm = t, l++;
-        } while ((l & -l) != l);
-        return n - 1;
-    }
-    template<class F> int min_left(int r, F f) const {
-        if (++r == 0) return 0;
-        r += sz;
-        S sm = e();
-        do {
-            r--;
-            if (!(r >>= __builtin_ctz(~r))) r = 1;
-            S t = op(d[r], sm);
-            if (!f(t)) {
-                while (r < sz) {
-                    r = 2 * r + 1;
-                    if (f(t = op(d[r], sm))) sm = t, r--;
-                }
-                return r + 1 - sz;
-            }
-            sm = t;
-        } while ((r & -r) != r);
-        return 0;
-    }
-
-private:
-    int n, sz = 1;
-    vector<S> d;
-    void update(int k) { d[k] = op(d[2 * k], d[2 * k + 1]); }
-};
+\PageTitle{树上二分 / 按方向选抄}{19 LINES EACH}
+\Note{把所需函数抄进类里。Lazy 照抄，单点树只删掉带星号行内的 \Code{down} 和 \Code{push} 调用，并在函数参数表后补 \Code{const}。}
+\renewcommand{\ListSize}{\fontsize{9.8}{11.65}\selectfont}
+\Block{01}{向右找最远合法端点}{首项就不满足时返回 \Code{l - 1}}
+\Listing{search.inc}{1}{19}{1}{4,11}
+\Block{02}{向左找最远合法端点}{首项就不满足时返回 \Code{r + 1}}
+\Listing{search.inc}{20}{38}{1}{4,11}
+\Block{03}{例题用法}{真实下标为 \Code{1..n}}
+\Note{在最大值树中，从 \Code{l} 向右找第一个不小于 \Code{v} 的数。让判定表示“还没找到”，答案越过 \Code{n} 就是无解。}
+\begin{minted}[fontsize=\small]{cpp}
+int p = seg.max_right(l, [&](S mx) { return mx < v; }) + 1;
 \end{minted}
-
-\begin{multicols}{2}
-
-	\subsubsection{示例：单点赋值 + 区间最大值}
-
-	负数序列中，最大值的单位元必须是足够小的数，不能写成 $0$。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: seg_point_max
-using S = ll;
-
-S op_max(S a, S b) { return max(a, b); }
-S e_max() { return -4e18; }
-
-using SegMax = segtree<S, op_max, e_max>;
-
-// vector<S> a(n + 1, e_max()); // 1-based
-// SegMax seg(a);
-// seg.set(p, x);
-// ll ans = seg.prod(l, r);
-	\end{minted}
-
-	\subsubsection{示例：单点修改 + 最大子段和}
-
-	节点保存总和、最大前缀、最大后缀和最大子段和。额外的 \texttt{empty} 让空区间成为真正单位元，也避免用哨兵参与加法。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: seg_max_subarray
-struct S {
-    ll sum, pre, suf, best;
-    bool empty;
-};
-
-S op(S a, S b) {
-    if (a.empty) return b;
-    if (b.empty) return a;
-    return {
-        a.sum + b.sum,
-        max(a.pre, a.sum + b.pre),
-        max(b.suf, b.sum + a.suf),
-        max({a.best, b.best, a.suf + b.pre}),
-        false
-    };
-}
-
-S e() { return {0, 0, 0, 0, true}; }
-S make_leaf(ll x) { return {x, x, x, x, false}; }
-
-using SegMaxSubarray = segtree<S, op, e>;
-
-// vector<S> a(n + 1, e());
-// FOR(i, 1, n) a[i] = make_leaf(x[i]);
-// SegMaxSubarray seg(a);
-// seg.set(p, make_leaf(x));
-// ll ans = seg.prod(l, r).best;
-	\end{minted}
-
-	\subsubsection{示例：第 $k$ 个 1 与左右边界}
-
-	当叶子只有 $0/1$ 时，前缀计数具有单调性。\texttt{max\_right} 找到“计数仍小于 $k$”的最后位置，再加一就是第 $k$ 个 1。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: seg_kth_boundary
-using S = ll;
-S op(S a, S b) { return a + b; }
-S e() { return 0; }
-using SegCount = segtree<S, op, e>;
-
-int kth_one(const SegCount &seg, ll k) {
-    if (k <= 0 || seg.all_prod() < k) return -1;
-    return seg.max_right(1, [&](S cnt) {
-        return cnt < k;
-    }) + 1;
-}
-
-int farthest_right(const SegCount &seg, int l, ll x) {
-    // 元素非负时，区间和 <= x 才沿右扩单调。
-    return seg.max_right(l, [&](S sum) {
-        return sum <= x;
-    });
-}
-
-int farthest_left(const SegCount &seg, int r, ll x) {
-    int l = seg.min_left(r, [&](S sum) {
-        return sum <= x;
-    });
-    return max(1, l); // 1-based 时排除额外的 0 号单位元
-}
-	\end{minted}
-
-	\subsubsection{示例：含负数时找首个前缀和 $\ge x$}
-
-	有负数时不能拿区间和判定单调性；节点必须维护“这段能达到的最大前缀和” \texttt{pre}。若累计信息的 \texttt{pre < x}，说明还没遇到答案。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: seg_negative_prefix
-struct S {
-    ll sum, pre;
-    bool empty;
-};
-
-S op(S a, S b) {
-    if (a.empty) return b;
-    if (b.empty) return a;
-    return {a.sum + b.sum,
-            max(a.pre, a.sum + b.pre), false};
-}
-
-S e() { return {0, 0, true}; }
-S make_leaf(ll x) { return {x, x, false}; }
-using SegPrefix = segtree<S, op, e>;
-
-int first_prefix_at_least(
-        const SegPrefix &seg, int l, int n, ll x) {
-    if (seg.prod(l, n).pre < x) return -1;
-    int last_bad = seg.max_right(l, [&](S cur) {
-        return cur.empty || cur.pre < x;
-    });
-    return last_bad + 1;
-}
-	\end{minted}
-
-\end{multicols}
-
-\subsection{ACL \texttt{lazy\_segtree}（区间修改，x86 性能精简版）}
-
-在 $(S, op, e)$ 上引入作用幺半群 $(F, composition, id)$，支持单点/区间修改、区间查询与树上二分，单次操作 $O(\log n)$。区间一律左闭右闭 $[l, r]$，\texttt{lazy\_segtree(n)} 的合法位置为 $0\dots n$，空区间 $l > r$。
-
-\textbf{五件套约束}：\texttt{op} 结合律、\texttt{e} 单位元；\texttt{mapping(f, x)} 施加作用 $f$；\texttt{composition(f, g)} 表示先 $g$ 后 $f$；\texttt{id} 恒等作用；作用对 \texttt{op} 满足分配律。若更新公式需区间长度，须把 \texttt{len} 存进 $S$。
-
-\textbf{优化说明}：节点采用 \texttt{Node\{d, lz\}} 同缓存行打包；\texttt{get(p)} 自底向上只读叠加祖先标记（零写回、兼容非交换 \texttt{composition}）；若 \texttt{F} 支持 \texttt{==}（自定义结构体可加 \texttt{bool operator==(const F\&) const = default;}），\texttt{push/apply/get} 自动跳过 \texttt{id()}；\texttt{S} 为内置整型时单点上拉自动早停；完整保留单点 \texttt{apply(p, f)} 且避免 \texttt{all} 宏冲突。
-
-\begin{minted}{cpp}
-/* ACL lazy_segtree (C++20, 闭区间 [l, r], 位置 0..n, 空区间 l > r)
- * 若 F 支持 ==, push/apply/get 自动跳过 id(); struct F 可加:
- * bool operator==(const F&) const = default;
- */
-template<class S, S (*op)(S, S), S (*e)(),
-         class F, S (*mapping)(F, S),
-         F (*composition)(F, F), F (*id)()>
-struct lazy_segtree {
-    lazy_segtree(int n = 0) : lazy_segtree(vector<S>(n + 1, e())) {}
-    lazy_segtree(const vector<S> &v) : n(v.size()) {
-        while (sz < n) sz *= 2, lg++;
-        t.assign(2 * sz, {e(), id()});
-        for (int i = 0; i < n; i++) t[sz + i].d = v[i];
-        for (int i = sz - 1; i; i--) update(i);
-    }
-    void set(int p, S x) { p += sz; pd(p); t[p].d = x; pu(p); }
-    S get(int p) {
-        S res = t[p += sz].d;
-        for (p >>= 1; p; p >>= 1) {
-            if constexpr (has_eq) {
-                F f = t[p].lz;
-                if (!(f == id())) res = mapping(f, res);
-            } else res = mapping(t[p].lz, res);
-        }
-        return res;
-    }
-    S all_prod() { return t[1].d; }
-    S prod(int l, int r) {
-        if (l > r) return e();
-        l += sz, r += sz + 1;
-        push_lr(l, r, __builtin_ctz(l), __builtin_ctz(r));
-        S sl = e(), sr = e();
-        for (; l < r; l >>= 1, r >>= 1) {
-            if (l & 1) sl = op(sl, t[l++].d);
-            if (r & 1) sr = op(t[--r].d, sr);
-        }
-        return op(sl, sr);
-    }
-    void apply(int p, F f) {
-        if constexpr (has_eq) if (f == id()) return;
-        p += sz; pd(p); t[p].d = mapping(f, t[p].d); pu(p);
-    }
-    void apply(int l, int r, F f) {
-        if (l > r) return;
-        if constexpr (has_eq) if (f == id()) return;
-        l += sz, r += sz + 1;
-        int tl = __builtin_ctz(l), tr = __builtin_ctz(r);
-        push_lr(l, r, tl, tr);
-        for (int a = l, b = r; a < b; a >>= 1, b >>= 1) {
-            if (a & 1) all_apply(a++, f);
-            if (b & 1) all_apply(--b, f);
-        }
-        for (int i = min(tl, tr) + 1; i <= lg; i++) {
-            if (i > tl) update(l >> i);
-            if (i > tr) update((r - 1) >> i);
-        }
-    }
-    template<class G> int max_right(int l, G g) {
-        if (l == n) return n - 1;
-        l += sz; pd(l, __builtin_ctz(l));
-        S sm = e();
-        do {
-            while (l % 2 == 0) l >>= 1;
-            S x = op(sm, t[l].d);
-            if (!g(x)) {
-                while (l < sz) {
-                    push(l), l *= 2;
-                    if (g(x = op(sm, t[l].d))) sm = x, l++;
-                }
-                return l - sz - 1;
-            }
-            sm = x, l++;
-        } while ((l & -l) != l);
-        return n - 1;
-    }
-    template<class G> int min_left(int r, G g) {
-        if (++r == 0) return 0;
-        r += sz; pd(r - 1, __builtin_ctz(r));
-        S sm = e();
-        do {
-            r--;
-            while (r > 1 && r % 2) r >>= 1;
-            S x = op(t[r].d, sm);
-            if (!g(x)) {
-                while (r < sz) {
-                    push(r), r = 2 * r + 1;
-                    if (g(x = op(t[r].d, sm))) sm = x, r--;
-                }
-                return r + 1 - sz;
-            }
-            sm = x;
-        } while ((r & -r) != r);
-        return 0;
-    }
-
-private:
-    static constexpr bool has_eq =
-        requires(const F &a, const F &b) { bool(a == b); };
-    struct Node { S d; F lz; };
-    int n, sz = 1, lg = 0;
-    vector<Node> t;
-    void update(int k) { t[k].d = op(t[2 * k].d, t[2 * k + 1].d); }
-    void all_apply(int k, F f) {
-        t[k].d = mapping(f, t[k].d);
-        if (k < sz) t[k].lz = composition(f, t[k].lz);
-    }
-    void push(int k) {
-        F ef = id(), f = t[k].lz;
-        if constexpr (has_eq) if (f == ef) return;
-        t[k].lz = ef;
-        all_apply(2 * k, f), all_apply(2 * k + 1, f);
-    }
-    void pd(int k, int s = 0) {
-        for (int i = lg; i > s; i--) push(k >> i);
-    }
-    void pu(int k) {
-        for (int i = 1; i <= lg; i++) {
-            int p = k >> i;
-            S nv = op(t[2 * p].d, t[2 * p + 1].d);
-            if constexpr (is_integral_v<S>) if (nv == t[p].d) break;
-            t[p].d = nv;
-        }
-    }
-    void push_lr(int l, int r, int tl, int tr) {
-        for (int i = lg; i > min(tl, tr); i--) {
-            if (i > tl) push(l >> i);
-            if (i > tr) push((r - 1) >> i);
-        }
-    }
-};
+\Note{要求 \Code{v > e()}。若 \Code{v == LLONG_MIN}，每个值都满足条件，直接取第一个有效位置。}
+\smallskip
+\Note{在非负的求和树中，从 \Code{r} 向左找区间和不超过 \Code{k} 的最左位置。要求 \Code{k >= 0}，用 \Code{max} 排除 0 号位。}
+\begin{minted}[fontsize=\small]{cpp}
+int l = max<int>(1, seg.min_left(r, [&](S x) { return x.sum <= k; }));
 \end{minted}
-
-\begin{multicols}{2}
-
-	\subsubsection{示例：区间加 + 区间和}
-
-	区间长度必须存进 $S$；空出来的 0 号位置长度为 $0$，因此不会影响 1-based 查询。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: lazy_range_add_sum
-struct S {
-    ll sum;
-    int len;
-};
-using F = ll;
-
-S op(S a, S b) {
-    return {a.sum + b.sum, a.len + b.len};
-}
-S e() { return {0, 0}; }
-S mapping(F f, S x) {
-    return {x.sum + f * x.len, x.len};
-}
-F composition(F f, F g) { return f + g; }
-F id() { return 0; }
-
-using SegAddSum = lazy_segtree<S, op, e, F,
-        mapping, composition, id>;
-
-// vector<S> a(n + 1, e());
-// FOR(i, 1, n) a[i] = {x[i], 1};
-// SegAddSum seg(a);
-// seg.apply(l, r, add);
-// ll ans = seg.prod(l, r).sum;
-	\end{minted}
-
-	\subsubsection{示例：仿射修改 + 一至三次幂和}
-
-	用 $x\leftarrow ax+b$ 统一表达乘法、加法与赋值：乘 $v$ 是 \texttt{\{v,0\}}，加 $v$ 是 \texttt{\{1,v\}}，赋值 $v$ 是 \texttt{\{0,v\}}。节点同时维护 $\sum x$、$\sum x^2$、$\sum x^3$。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: lazy_affine_moments
-const ll MOD = 998244353;
-
-ll mul_mod(ll a, ll b) {
-    return (ll)((__int128)a * b % MOD);
-}
-
-struct S {
-    ll s1, s2, s3;
-    int len;
-};
-struct F {
-    ll mul, add; // x <- mul * x + add
-};
-
-S op(S x, S y) {
-    return {(x.s1 + y.s1) % MOD,
-            (x.s2 + y.s2) % MOD,
-            (x.s3 + y.s3) % MOD,
-            x.len + y.len};
-}
-S e() { return {0, 0, 0, 0}; }
-
-S mapping(F f, S x) {
-    ll m = f.mul, a = f.add;
-    ll m2 = mul_mod(m, m), m3 = mul_mod(m2, m);
-    ll a2 = mul_mod(a, a), a3 = mul_mod(a2, a);
-    ll old1 = x.s1, old2 = x.s2, old3 = x.s3;
-    ll n = x.len % MOD;
-    ll s1 = (mul_mod(m, old1) + mul_mod(a, n)) % MOD;
-    ll s2 = (mul_mod(m2, old2)
-           + mul_mod(2 * mul_mod(m, a) % MOD, old1)
-           + mul_mod(a2, n)) % MOD;
-    ll s3 = (mul_mod(m3, old3)
-           + mul_mod(3 * mul_mod(m2, a) % MOD, old2)
-           + mul_mod(3 * mul_mod(m, a2) % MOD, old1)
-           + mul_mod(a3, n)) % MOD;
-    return {s1, s2, s3, x.len};
-}
-
-F composition(F f, F g) {
-    // 先 g 后 f
-    return {mul_mod(f.mul, g.mul),
-            (mul_mod(f.mul, g.add) + f.add) % MOD};
-}
-F id() { return {1, 0}; }
-
-using SegMoments = lazy_segtree<S, op, e, F,
-        mapping, composition, id>;
-
-// add v:    seg.apply(l, r, {1, v});
-// multiply: seg.apply(l, r, {v, 0});
-// assign v: seg.apply(l, r, {0, v});
-	\end{minted}
-
-	\subsubsection{示例：赋值/加 + 和、最值与位置}
-
-	这一份合并“扶苏的问题”和“最大值位置”板子。最大值并列时取最左位置；整段赋值后，最左最大值就是该段左端点。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: lazy_assign_add_stats
-struct S {
-    ll sum, mn, mx;
-    int mx_pos, left, len;
-};
-struct F {
-    bool has_assign;
-    ll assign, add;
-};
-
-S op(S a, S b) {
-    if (a.len == 0) return b;
-    if (b.len == 0) return a;
-    int pos = a.mx >= b.mx ? a.mx_pos : b.mx_pos;
-    return {a.sum + b.sum, min(a.mn, b.mn),
-            max(a.mx, b.mx), pos, a.left,
-            a.len + b.len};
-}
-S e() { return {0, 0, 0, 0, 0, 0}; }
-
-S mapping(F f, S x) {
-    if (x.len == 0) return x;
-    if (f.has_assign) {
-        ll v = f.assign + f.add;
-        return {v * x.len, v, v,
-                x.left, x.left, x.len};
-    }
-    x.sum += f.add * x.len;
-    x.mn += f.add;
-    x.mx += f.add;
-    return x;
-}
-
-F composition(F f, F g) {
-    if (f.has_assign) return f;
-    g.add += f.add;
-    return g;
-}
-F id() { return {false, 0, 0}; }
-
-using SegStats = lazy_segtree<S, op, e, F,
-        mapping, composition, id>;
-
-// leaf i: {x, x, x, i, i, 1}
-// assign: seg.apply(l, r, {true, v, 0});
-// add:    seg.apply(l, r, {false, 0, v});
-	\end{minted}
-
-	\subsubsection{示例：最小代价位置的权值和}
-
-	区间加只平移最小值，不改变哪些位置达到最小值，因此对应权值和保持不变。常用于只统计“当前代价最小”转移点的 DP。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: lazy_min_weight
-const ll MOD = 998244353;
-
-struct S {
-    ll mn, weight;
-    bool empty;
-};
-using F = ll;
-
-S op(S a, S b) {
-    if (a.empty) return b;
-    if (b.empty) return a;
-    if (a.mn < b.mn) return a;
-    if (b.mn < a.mn) return b;
-    return {a.mn, (a.weight + b.weight) % MOD, false};
-}
-S e() { return {0, 0, true}; }
-S mapping(F f, S x) {
-    if (!x.empty) x.mn += f;
-    return x;
-}
-F composition(F f, F g) { return f + g; }
-F id() { return 0; }
-
-using SegMinWeight = lazy_segtree<S, op, e, F,
-        mapping, composition, id>;
-
-// 真实叶子必须显式 set 成 {cost, weight, false}
-// seg.apply(l, r, delta);
-// S best = seg.prod(l, r);
-	\end{minted}
-
-	\subsubsection{示例：权值线段树求最小众数}
-
-	离散化后，每个叶子代表一个权值。区间加维护一段权值的出现次数；合并时先取最高频次，频次相同取较小权值。
-
-	\begin{minted}{cpp}
-// ACL_EXAMPLE: lazy_value_mode
-struct S {
-    ll cnt, value;
-    bool empty;
-};
-using F = ll;
-
-S op(S a, S b) {
-    if (a.empty) return b;
-    if (b.empty) return a;
-    if (a.cnt != b.cnt) return a.cnt > b.cnt ? a : b;
-    return a.value < b.value ? a : b;
-}
-S e() { return {0, 0, true}; }
-S mapping(F f, S x) {
-    if (!x.empty) x.cnt += f;
-    return x;
-}
-F composition(F f, F g) { return f + g; }
-F id() { return 0; }
-
-using SegMode = lazy_segtree<S, op, e, F,
-        mapping, composition, id>;
-
-// leaf i: {0, compressed_values[i], false}
-// seg.apply(left_value_id, right_value_id, delta);
-// auto [frequency, value, unused] = seg.all_prod();
-	\end{minted}
-
-\end{multicols}
+\Note{若允许负数，直接用区间和判定可能失去单调性。向右找首次达标时可改用最大前缀和。}
+\Bottom{判定写成 \Code{bool g(S x)}，可以捕获局部变量。\Code{g(e())} 须为真，沿扩展方向至多从真变假一次。}
