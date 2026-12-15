@@ -220,3 +220,48 @@ private:
     }
 };
 \end{minted}
+
+\subsection{使用边界、避坑与树上二分速查}
+
+\textbf{什么时候能直接套本模板？}只要题目同时满足两件事：
+(1) 两个相邻区间的信息能 $O(1)$ 合并（写进 \texttt{op}）；
+(2) 若需要区间修改，修改能打包成懒标记、能互相叠加（\texttt{composition}），且能在\textbf{不往下拆区间}的前提下直接算出新节点值（\texttt{mapping}）。
+
+\subsubsection{一、原理决定的「做不了」的场景}
+
+遇到以下需求，直接换普通递归或动态开点线段树：
+\begin{itemize}
+	\item \textbf{吉司机线段树（Segment Tree Beats）与势能线段树}：例如区间对 $v$ 取 $\min$ 并查区间和、区间开根号/取模。这类题打标记时可能算不出新区间和、必须临时决定继续下钻儿子，而本模板要求 \texttt{mapping(f, x)} 直接 $O(1)$ 给出结果，无法中途下放。
+	\item \textbf{动态开点、可持久化（主席树）、线段树合并与分裂}：底层是定长数组，值域 $10^9$ 不离散化、需要保留历史版本或合并两棵树时不能用本模板。
+	\item \textbf{李超线段树等依赖「区间中点比较」的特殊结构}：\texttt{op} 和 \texttt{mapping} 拿不到节点区间边界 $[L, R]$。
+\end{itemize}
+
+\subsubsection{二、使用接口时的硬性约束（最容易 WA 的地方）}
+
+\begin{itemize}
+	\item \textbf{\texttt{op} 和 \texttt{mapping} 拿不到区间长度和下标}：更新需要长度（如区间加求和）或需要位置（如最值位置）时，必须把 \texttt{len}、\texttt{left} 存进节点结构体 \texttt{S} 里，由 \texttt{op} 一起合并。
+	\item \textbf{\texttt{e()} 必须是真单位元}：严格满足 \texttt{op(e(), x) == x} 且 \texttt{op(x, e()) == x}。负数区间最大值不能用 $0$（应为 $-\infty$）；最大子段和等建议在 \texttt{S} 里加 \texttt{bool empty} 表示空区间。
+	\item \textbf{\texttt{composition(f, g)} 顺序一定是「先 \texttt{g} 后 \texttt{f}」}：\texttt{f} 是新来的标记，\texttt{g} 是节点上原本的旧标记；区间赋值或仿射变换 $ax+b$ 写反必 WA。
+	\item \textbf{函数参数必须是全局函数}：\texttt{op / e / mapping / composition / id} 不能是捕获局部变量的 lambda；若模数 \texttt{MOD} 是输入的，需放全局变量。
+	\item \textbf{自定义标记 \texttt{struct F} 建议加一行 \texttt{==}}：加上 \texttt{bool operator==(const F\&) const = default;} 后，\texttt{push / apply / get} 自动跳过空标记 \texttt{id()} 提速（不加也正确，只是略慢）。
+\end{itemize}
+
+\subsubsection{三、树上二分 \texttt{max\_right} / \texttt{min\_left} 速查}
+
+\begin{itemize}
+	\item \textbf{核心含义}：判定函数 \texttt{f(S x)} 的参数 \texttt{x} 是\textbf{当前试探区间的整段 \texttt{prod} 值}，不是单个元素。必须满足 \texttt{f(e()) == true}，且沿扩展方向真假最多从 \texttt{true} 变 \texttt{false} 一次（有负数时不能拿区间和判单调，需维护区间最大前缀和 \texttt{pre}）。
+	\item \textbf{\texttt{max\_right(l, f)}}：返回最大的闭区间右端点 $r$，使 \texttt{f(prod(l, r)) == true}；连 $a_l$ 都不满足时返回 $l-1$，全满足返回末尾下标。
+	\item \textbf{\texttt{min\_left(r, f)}}：返回最小的闭区间左端点 $l$，使 \texttt{f(prod(l, r)) == true}；连 $a_r$ 都不满足时返回 $r+1$。\textbf{1-based 坑}：$0$ 号位是单位元，若 $[1, r]$ 全满足会跨过 $1$ 返回 $0$，求合法最左端须取 \texttt{max(1, l)}。
+	\item \textbf{实战口诀}：(1) \textbf{求合法最远端}（如区间和 $\le x$）：\texttt{f} 写「当前合法」，直接用返回值；(2) \textbf{求首个命中点}（如首个 $\ge x$ 或第 $k$ 个 $1$）：\texttt{f} 写反条件「还没命中」，\texttt{max\_right} 返回值 $+1$、\texttt{min\_left} 返回值 $-1$，越界即无解。
+\end{itemize}
+
+\begin{minted}{cpp}
+// 套路 A：求合法最远端（非负数组，1-based）
+int r = seg.max_right(l, [&](S sum) { return sum <= x; });
+int l = max(1, seg.min_left(r, [&](S sum) { return sum <= x; })); // 排除 0 号单位元
+
+// 套路 B：求首个命中点（f 写“还没命中”，结果 ±1；越界即无解）
+int first_ge_right = seg.max_right(l, [&](S mx) { return mx < x; }) + 1; // > n 则无解
+int first_ge_left  = seg.min_left(r,  [&](S mx) { return mx < x; }) - 1; // < 1 则无解
+int kth_one        = seg.max_right(1, [&](S cnt) { return cnt < k; }) + 1; // 先判 all_prod() >= k
+\end{minted}

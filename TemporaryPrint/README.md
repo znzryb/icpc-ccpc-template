@@ -16,7 +16,7 @@ TemporaryPrint/
 ├── recursive-debug/       ← 递归调试 DEBUG 与 debug（2026-10-18）
 ├── make-formatter/        ← 自定义类型 formatter 宏与用法（2026-10-12）
 ├── argv/                  ← 命令行参数 argc / argv（checker 接文件名、生成器传种子，2026-11-03）
-└── acl-segtree/           ← ACL 单点 segtree + 区间 lazy_segtree 精简加速版合印（2026-12-11）
+└── acl-segtree/           ← ACL 单点 segtree + 区间 lazy_segtree 精简加速版合印（含限制、避坑与树上二分速查，2026-12-15 更新）
 ```
 
 每个子文件夹固定这几样：
