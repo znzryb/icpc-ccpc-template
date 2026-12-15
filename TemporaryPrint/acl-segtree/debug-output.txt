@@ -1,16 +1,16 @@
 seg:
 #1 [0,3] d=6
-├─ #2 [0,1] d=-2
-│  ├─ #4 [0,0] d=-4
-│  └─ #5 [1,1] d=-2
-└─ #3 [2,3] d=6
-   ├─ #6 [2,2] d=6
-   └─ #7 [3,3] d=-1
+|- #2 [0,1] d=-2
+|  |- #4 [0,0] d=-4
+|  `- #5 [1,1] d=-2
+`- #3 [2,3] d=6
+   |- #6 [2,2] d=6
+   `- #7 [3,3] d=-1
 seg:
 #1 [0,3] d={sum=32,len=4} now={sum=32,len=4} lz={mul=2,add=0}
-├─ #2 [0,1] d={sum=9,len=2} now={sum=18,len=2} lz={mul=1,add=3}
-│  ├─ #4 [0,0] d={sum=1,len=1} now={sum=8,len=1}
-│  └─ #5 [1,1] d={sum=2,len=1} now={sum=10,len=1}
-└─ #3 [2,3] d={sum=7,len=2} now={sum=14,len=2} lz={mul=1,add=0}
-   ├─ #6 [2,2] d={sum=3,len=1} now={sum=6,len=1}
-   └─ #7 [3,3] d={sum=4,len=1} now={sum=8,len=1}
+|- #2 [0,1] d={sum=9,len=2} now={sum=18,len=2} lz={mul=1,add=3}
+|  |- #4 [0,0] d={sum=1,len=1} now={sum=8,len=1}
+|  `- #5 [1,1] d={sum=2,len=1} now={sum=10,len=1}
+`- #3 [2,3] d={sum=7,len=2} now={sum=14,len=2} lz={mul=1,add=0}
+   |- #6 [2,2] d={sum=3,len=1} now={sum=6,len=1}
+   `- #7 [3,3] d={sum=4,len=1} now={sum=8,len=1}

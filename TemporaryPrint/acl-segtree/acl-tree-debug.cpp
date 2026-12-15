@@ -41,11 +41,11 @@ struct segtree {
         assert(op(e(), x) == x && op(x, e()) == x);
     }
     void dump(ostream& o, int p, int l, int r, string s) const {
-        o << '\n' << s << (p == 1 ? "" : p % 2 ? "└─ " : "├─ ")
+        o << '\n' << s << (p == 1 ? "" : p % 2 ? "`- " : "|- ")
           << '#' << p << " [" << l << ',' << r << "] d=" << d[p];
         if (l >= n) o << " PAD";
         if (l == r) return;
-        if (p > 1) s += p % 2 ? "   " : "│  ";
+        if (p > 1) s += p % 2 ? "   " : "|  ";
         int m = (l + r) / 2;
         dump(o, 2*p, l, m, s); dump(o, 2*p+1, m+1, r, s);
     }
@@ -133,13 +133,13 @@ struct lazy_segtree {
     }
     void dump(ostream& o, int p, int l, int r, string s, F f) const {
         S now = mapping(f, d[p]);
-        o << '\n' << s << (p == 1 ? "" : p % 2 ? "└─ " : "├─ ")
+        o << '\n' << s << (p == 1 ? "" : p % 2 ? "`- " : "|- ")
           << '#' << p << " [" << l << ',' << r << "] d=" << d[p]
           << " now=" << now;
         if (p < sz) o << " lz=" << lz[p];
         if (l >= n) o << " PAD";
         if (l == r) return;
-        if (p > 1) s += p % 2 ? "   " : "│  ";
+        if (p > 1) s += p % 2 ? "   " : "|  ";
         int m = (l + r) / 2;
         f = composition(f, lz[p]);
         assert(mapping(f, op(d[2*p], d[2*p+1])) == now);

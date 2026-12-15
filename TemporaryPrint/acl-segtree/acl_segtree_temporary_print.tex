@@ -9,8 +9,6 @@
 \IfFontExistsTF{JetBrains Mono NL}
   {\setmonofont[BoldFont={JetBrains Mono NL Bold}]{JetBrains Mono NL}}
   {\setmonofont{DejaVu Sans Mono}}
-% 树枝必须与 ASCII 等宽，避免 CJK 字间距把父子连线错开。
-\xeCJKDeclareCharClass{Default}{"2500 -> "257F}
 
 \ifdefined\BlackWhite
   \PassOptionsToPackage{gray}{xcolor}
@@ -27,7 +25,7 @@
 \setlength{\parskip}{0pt}
 \setlength{\topsep}{0pt}
 \setlength{\partopsep}{0pt}
-% 固定代码基线，避免字体行框或制表符号撑开单行、切断树枝。
+% 固定代码行距，避免字体行框撑开单行。
 \fvset{formatcom=\setlength{\lineskiplimit}{-5pt}}
 \newcommand{\TreeSize}{\fontsize{11.5}{17.3}\selectfont}
 \setminted{breaklines=false,numbersep=7pt,tabsize=4}
