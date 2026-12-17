@@ -2,6 +2,8 @@
 
 [官方题面](https://static.icpckorea.net/2025/regional/problemset.pdf) · [官方题解](https://static.icpckorea.net/2025/regional/writeups.pdf) · [现版《解题索引》](../../../out/解题索引.pdf)
 
+**办赛参考**　G 题的[题解第 7 页](题解.pdf#page=7)把全场提交时间轴放在题名右侧。[查看红框原图](G-题解页提交时间轴.png) · [新生赛与校际赛题解 PPT 的做法](../../题解PPT提交时间轴.md)
+
 本地 [题面](题面.pdf) / [题解](题解.pdf) 共收录 13 题。下表按题号排列，点击页码可跳到该题。页码从 PDF 封面算起，题解第 2 页对应幻灯片页脚的 1/18。
 
 ## 只读题面时，最初 20 条能提示什么
