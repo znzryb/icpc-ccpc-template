@@ -1,0 +1,77 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=16mm,right=16mm,top=14mm,bottom=18mm,footskip=9mm]{geometry}
+\usepackage{amsmath,amssymb,fix-cm,xeCJK,xcolor,fancyhdr,hyperref,bookmark}
+\IfFileExists{NotoSerifCJKsc-Regular.otf}{%
+  \setCJKmainfont[BoldFont=NotoSerifCJKsc-Bold.otf]{NotoSerifCJKsc-Regular.otf}
+  \setCJKsansfont[BoldFont=NotoSansCJKsc-Bold.otf]{NotoSansCJKsc-Regular.otf}
+}{%
+  \setCJKmainfont[BoldFont={Noto Serif CJK SC Bold}]{Noto Serif CJK SC}
+  \setCJKsansfont[BoldFont={Noto Sans CJK SC Bold}]{Noto Sans CJK SC}
+}
+\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\definecolor{ink}{HTML}{152735}
+\definecolor{accent}{HTML}{005956}
+\definecolor{slate}{HTML}{394F5B}
+\definecolor{wash}{HTML}{E7F0EF}
+\definecolor{hair}{HTML}{A6B6BA}
+\hypersetup{pdftitle={解题索引 | 从题面到算法},pdfauthor={Gospel\_rock},hidelinks,bookmarksnumbered=false}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyfoot[L]{\sffamily\small\color{slate}\hyperref[start]{解题索引\quad / \quad 返回首页}}
+\fancyfoot[C]{\sffamily\small\color{slate}\hyperref[listAB]{线索速查 A\,B}\qquad\hyperref[listCD]{线索速查 C\,D}}
+\fancyfoot[R]{\sffamily\bfseries\color{ink}\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{1em}
+\newcommand{\bodyfont}{\fontsize{11.2}{17.0}\selectfont}
+\newcommand{\smallfont}{\fontsize{10.1}{15.0}\selectfont}
+\newcommand{\leadword}[1]{{\sffamily\bfseries #1}}
+\newcommand{\ruleline}{\par{\color{hair}\hrule height .45pt}\par}
+\newcommand{\go}[1]{\hyperref[#1]{\textsf{\textbf{\color{accent}#1\,{\small (p.\pageref*{#1})}}}}}
+\newcommand{\pg}[1]{\hyperref[#1]{\textsf{\textbf{\color{accent}\pageref*{#1}}}}}
+\newcommand{\tagbox}[1]{\begingroup\setlength{\fboxsep}{3.8pt}%
+  \colorbox{ink}{\makebox[8mm][c]{\color{white}\sffamily\bfseries\fontsize{11}{12}\selectfont\strut #1}}\endgroup}
+\newcommand{\startPage}[4]{%
+  \clearpage\phantomsection\label{#1}\pdfbookmark[0]{#2\space #3}{bm-#1}%
+  \noindent\tagbox{#2}\hspace{3mm}%
+  {\sffamily\bfseries\fontsize{20}{24}\selectfont #3}\hfill
+  \mbox{\smallfont\sffamily\color{slate}Gospel\_rock\quad / \quad ICPC \& CCPC}\par
+  \vspace{2.4mm}{\sffamily\color{accent}\fontsize{11}{16}\selectfont #4\par}%
+  \vspace{3mm}{\color{ink}\hrule height 1.25pt}\vspace{1mm}}
+\newcommand{\barline}[1]{\par\begingroup\setlength{\fboxsep}{0pt}%
+  \colorbox{wash}{\parbox{\linewidth}{\vspace{1.6mm}\leftskip=2.5mm\rightskip=2.5mm
+  \sffamily\smallfont\color{ink}#1\par\vspace{1.6mm}}}\endgroup\par}
+\newcommand{\takeaway}[1]{%
+  \expandafter\xdef\csname entries\topicID\endcsname{\arabic{entry}}%
+  \par\vfill\barline{\textbf{再试一步}\quad #1}}
+\newcounter{entry}
+\newcommand{\topicPage}[3]{%
+  \startPage{#1}{#1}{#2}{#3}\setcounter{entry}{0}\def\topicID{#1}%
+  \expandafter\gdef\csname title#1\endcsname{#2}}
+\newcommand{\idea}[4]{%
+  \stepcounter{entry}%
+  \ifnum\value{entry}>1 \vfill\ruleline\fi
+  \expandafter\gdef\csname cue\topicID-\arabic{entry}\endcsname{#1}%
+  \vfill\begin{minipage}{\linewidth}
+    \phantomsection\label{\topicID-\arabic{entry}}%
+    {\sffamily\fontsize{12.5}{18.0}\selectfont\bfseries
+    \textcolor{accent}{\topicID.\arabic{entry}}\hspace{2.4mm}#1%
+    \hfill{\fontsize{10.6}{16.3}\selectfont\color{accent}#2}\par}
+    \vspace{1.2mm}\bodyfont #3\par
+    \vspace{1.1mm}{\smallfont\sffamily\color{slate}\textbf{核对}\enspace #4\par}%
+  \end{minipage}\par\vfill}
+\newcommand{\block}[3]{%
+  \par\vfill\begin{minipage}{\linewidth}
+  {\sffamily\bfseries\fontsize{12.5}{18}\selectfont\textcolor{accent}{#1}\quad #2\par}%
+  \vspace{1mm}\bodyfont #3\par\end{minipage}\par\vfill}
+\begin{document}
+\color{ink}\bodyfont
+\input{guide}
+\input{topics/A}
+\input{topics/B}
+\input{topics/C}
+\input{topics/D}
+\input{cases}
+\input{lookup}
+\end{document}

@@ -1,0 +1,23 @@
+% 速查标题和页码均取自正文。编号点击后定位到对应条目。
+\newcommand{\shortcut}[2]{\noindent\hyperref[#1-#2]{%
+  \makebox[10mm][l]{\color{slate}\sffamily\bfseries #1.#2}%
+  \csname cue#1-#2\endcsname}\strut\par}
+\newcounter{listed}
+\newcommand{\quickTopic}[1]{%
+  \begin{minipage}[t][47mm][t]{\linewidth}
+  \sffamily\smallfont
+  \hyperref[#1]{\textbf{\textcolor{accent}{#1\quad\csname title#1\endcsname}}\hfill
+    \textbf{第 \pageref*{#1} 页}}\par
+  \vspace{0.9mm}\ruleline\vspace{1.2mm}
+  \renewcommand{\baselinestretch}{1.09}\smallfont
+  \setcounter{listed}{0}%
+  \loop\ifnum\value{listed}<\csname entries#1\endcsname\relax
+    \stepcounter{listed}\shortcut{#1}{\arabic{listed}}%
+  \repeat
+  \end{minipage}\par}
+\newcommand{\quickColumn}[1]{\begin{minipage}[t]{.48\linewidth}%
+  \quickTopic{#11}\quickTopic{#12}\quickTopic{#13}\quickTopic{#14}\quickTopic{#15}\end{minipage}}
+\startPage{listAB}{查}{操作、序列与决策}{找到最像的一行，按右上角页码翻页，再找编号。图、计数、数论、几何和博弈在下一页。}
+\vspace{4mm}\quickColumn{A}\hfill\quickColumn{B}
+\startPage{listCD}{查}{图、数学与博弈}{找不到专用入口时，回到第 \pg{method} 页还原暴力，再到第 \pg{proof} 页检查推导。}
+\vspace{4mm}\quickColumn{C}\hfill\quickColumn{D}

@@ -1,0 +1,87 @@
+% 每组比较题面条件如何决定第一步。链接在离线时不影响阅读。
+\newcommand{\source}[3]{\par\vspace{.8mm}{\smallfont\sffamily\color{slate}%
+  #1\hfill\href{#2}{\underline{题面}}\qquad\href{#3}{\underline{题解}}\par}}
+\startPage{pair}{例一}{都用背包，先想哪件物品？}{先看题目给了什么自由度，再找一个顺序让限制消失。只认出“背包”还不能确定状态数。}
+\block{01}{南京 2023 G《背包》\quad 从“任选免单”到分界点 \go{A2}}{
+$n$ 件宝石各有价格和价值，预算为 $W$，另有 $k$ 件可免费拿。$n$ 到 $5000$，$W$ 到 $10^4$。普通背包再记免单件数要 $O(nWk)$，多出来的这维能否消掉？
+\source{ICPC 南京站 \quad G}{https://sua.ac/wiki/2023-icpc-nanjing/contest-zh.pdf\#page=13}{https://sua.ac/wiki/2023-icpc-nanjing/g/}}
+\ruleline
+\block{交换}{先固定选中的宝石集合}{
+若便宜的免费、贵的付钱，互换支付身份后，总价值不变，花费不增。反复交换，按价格升序排好后，存在一个切点，付钱的全在左，免费的全在右。同价按固定下标打破平局。\\
+\leadword{落地}\quad 从右往左用小根堆维护每个后缀的前 $k$ 大价值之和。从左往右做一维零一背包。每个右边至少有 $k$ 件的切点都试一次，含空前缀。总时间 $O(nW+n\log n)$。}
+\ruleline
+\block{反例}{“免最贵的”少了哪几个字？}{
+预算 $10$，免一件，四件的（价格，价值）为 $(9,10),(10,1),(3,5),(5,20)$。免全局最贵的只能得 $26$。免 $(9,10)$，付费买后两件可得 $35$。交换只证明了\leadword{在选中集合里}优先免最贵的。}
+\ruleline
+\block{02}{NWERC 2024 D \quad 从“删掉任意一项”到最小项 \go{A2}}{
+每个党有正数席位。数严格过半且去掉任一党就不过半的联盟。令 $H$ 为总席位数的一半向下取整。删谁后剩的席位最多？删去席位最少的成员。连这种情况都不过半，其他删除自然也不过半。
+\source{NWERC \quad Dutch Democracy}{https://2024.nwerc.eu/main/problem-set.pdf\#page=9}{https://2024.nwerc.eu/main/solutions.pdf\#page=11}}
+\ruleline
+\block{归类}{让当前物品恰好成为最小的一件}{
+降序扫权值 $w$，$f[s]$ 记先前物品中和为 $s$ 的子集数，初始只有 $f[0]=1$。加入前先把满足 $H-w<s\le H$ 的 $f[s]$ 累加到答案，再倒序更新到 $H$。即使同权，每组也只有一个最后下标。总时间 $O(nH)$。}
+\barline{\textbf{迁移}\quad 免费与付费有两种身份，试换身份。任意删除是全称条件，试找最难满足的那一次。两道题真正省掉的枚举不同。}
+
+\startPage{repeat}{例二}{重复万亿次，究竟跳过什么？}{同样是重复执行一条规则，一题可以追溯单个位置，另一题需要把所有事件按数值排队。}
+\block{01}{NWERC 2024 E \quad 每一格只抄一个来源 \go{A3}}{
+把长度 $n$ 的字符串重复写两遍，从第一个字符开始隔一个取一个，得到新串，做 $k$ 轮，$k$ 可达 $10^{18}$。先不管字符内容，给原串标上 $0,1,\ldots,n-1$。
+\source{NWERC \quad Evolving Etymology}{https://2024.nwerc.eu/main/problem-set.pdf\#page=11}{https://2024.nwerc.eu/main/solutions.pdf\#page=8}}
+\ruleline
+\block{推导}{从输出位置倒着追，而非把每个字符往前推}{
+一轮后位置 $i$ 来自旧串的 $2i\bmod n$。所以两轮来自 $4i\bmod n$，$k$ 轮来自 $2^ki\bmod n$。快速幂只算一次 $2^k\bmod n$，再扫描输出，时间 $O(n+\log k)$。\\
+\leadword{试错}\quad 长度四的 word 一轮变 wrwr。两个位置能抄到同一格。若把它当成置换，偶数长度时会漏掉这个现象。}
+\ruleline
+\block{02}{首尔 2025 G \quad 每一步由当前最小值决定 \go{A3} \go{A4}}{
+第 $i$ 项初值为整数 $a_i$，每次选最小值，平局选最小编号，给它加正整数 $b_i$，做 $X$ 次。下一步谁变取决于整个数组，单格没有固定来源。改看每一项在被选中之前报出的值。
+\source{ICPC 首尔站 \quad Extraterrestrial Creatures}{https://static.icpckorea.net/2025/regional/problemset.pdf\#page=18}{https://static.icpckorea.net/2025/regional/writeups.pdf\#page=7}}
+\ruleline
+\block{推导}{每项独立报数，整个过程就是归并}{
+第 $i$ 项依次报 $a_i,a_i+b_i,\ldots$。按（报数值，编号）归并它们，前 $X$ 个就是操作序列。值严格小于 $t$ 的事件数为
+$F(t)=\sum_i\max(0,\lceil(t-a_i)/b_i\rceil)$。\\
+二分最大的整数 $t$ 使 $F(t)\le X$。先执行所有小于 $t$ 的事件。由于 $F(t+1)>X$，剩下 $X-F(t)$ 次只需按编号给当前等于 $t$ 的项各加一次，直到用完。}
+\ruleline
+\block{核查}{手推一组有平局的数}{
+初值 $(5,1,3)$，增量 $(3,4,6)$，$X=3$。小于 $5$ 的只有 $1,3$ 两次，执行后是 $(5,5,9)$。再按编号给第一项加 $3$，得到 $(8,5,9)$。计数时可在超过 $X$ 时提前返回。}
+\barline{\textbf{迁移}\quad 先问“下一步由谁决定”。固定来源可复合。若是很多独立递增序列争抢下一次机会，试数阈值前的事件。}
+
+\startPage{count}{例三}{数四段子串，先固定哪两个端点？}{遇到多个位置相互牵制，画出依赖关系，选一条能把问题切成独立两半的边界。}
+\block{题面}{南京 2025 H \quad 从四个子串到内外两组 \go{D1} \go{B5}}{
+在长度至多 $5000$ 的字符串中按顺序选出四段非空子串，允许留空隙、禁止重叠。第一段与第四段相同，第三段是第二段的严格后缀。数下标方案，模 $998244353$。\\
+若按左两段和右两段去分，两个相等关系都会跨过分界。按条件连线会发现，一条线包住另一条。
+\source{ICPC 南京站 \quad Pen Pineapple Apple Pen}{https://sua.ac/wiki/2025-icpc-nanjing/contest-zh.pdf\#page=13}{https://sua.ac/wiki/2025-icpc-nanjing/tutorial-sketch-zh.pdf\#page=10}}
+\ruleline
+\block{拆开}{固定第一段末尾 $x$ 和第四段开头 $y$}{
+外侧只管两段相同，记方案数 $F(x,y)$。内侧只管第二、三段都完整落在 $[L,R]=[x+1,y-1]$，记方案数 $G(L,R)$。外段再长也不会侵入内侧，故答案是
+$\sum_{x<y}F(x,y)G(x+1,y-1)$，空区间贡献为零。每个方案能唯一还原这两个端点。}
+\ruleline
+\block{外侧}{匹配长度多，怎样避免再枚举长度？}{
+固定 $y$，拿 $S[y..n]$ 作模式串，用 KMP 扫 $S[1..y-1]$。扫到 $x$ 时若最长匹配为 $j$，所有正的可用长度就是 $j$ 及其失配链。令 $c(0)=0$，$c(j)=1+c(\pi_j)$，其中 $\pi_j$ 为模式长 $j$ 前缀的最长相等真前后缀长度。于是 $F(x,y)=c(j)$。}
+\ruleline
+\block{内侧}{严格后缀多出来的那一截有多少种选法？}{
+设 $u$ 是第二段中匹配后缀的起点，$v$ 是第三段终点。令 $H(u,v)$ 数 $S[u..v]$ 中非空、互不重叠的相等前后缀长度。选好长度后，第二段的开头可取 $L$ 到 $u-1$，共 $u-L$ 个位置。因此
+$G(L,R)=\sum_{L\le u\le v\le R}(u-L)H(u,v)$。\\
+对 $H$ 和 $uH$ 做二维前缀和，区间查询时用后者减 $L$ 倍前者。二维表较大，可按行累加或覆盖旧表，先算内存。}
+\ruleline
+\block{加速}{固定 $u$，右端延长一个字符}{
+对 $S[u..n]$ 求普通前缀函数。另维护最长不重叠匹配 $j$，每步按 KMP 延伸，若 $2j>v-u+1$ 就沿失配链回退到合格，再取 $H(u,v)=c(j)$。首字符单独设 $j=0$。新匹配去掉末字符后必在旧链上，故不会漏。每轮最多增长一，回退总量线性，枚举 $u$ 后总时间 $O(n^2)$。}
+\barline{\textbf{核查}\quad ppaap 只有 p、pa、a、p 这一种切法。若把 $u-L$ 写成 $u-L+1$，就错误地允许第二、三段完全相同。}
+
+\startPage{choice}{例四}{先看还是先选？}{题面都在求最优期望。先画一条时间线，圈出每次做决定时已经公开的信息。}
+\block{01}{NWERC 2024 K \quad 出门前知道每一家店的库存 \go{D2}}{
+从起点到终点，途中要去一家有货的店。各店库存独立，出发前知道全部结果。题目要求只要有正概率买不到，就输出 impossible。有限家店且相互独立，因此先检查是否存在有货概率为一的店。
+\source{NWERC \quad Kruidnoten}{https://2024.nwerc.eu/main/problem-set.pdf\#page=23}{https://2024.nwerc.eu/main/solutions.pdf\#page=14}}
+\ruleline
+\block{推导}{每种库存结果下都可以重新选路}{
+从两端各跑一次 Dijkstra。经过店 $i$ 的最短距离为 $d_i=d(s,i)+d(i,t)$。按 $d_i$ 递增排列，平局固定次序。第 $i$ 家被选中，当且仅当它有货且前面都缺货。期望是
+$\sum_i d_i p_i\prod_{j<i}(1-p_j)$。\\
+\leadword{核查}\quad 两家店代价为 $4,10$，有货概率分别为 $1/2,1$，先看库存再走的期望是 $7$。如果到店才知道库存，还需知道改道代价。}
+\ruleline
+\block{02}{南京 2025 I《吃饭》\quad 今天先决定，明天才知道谁付了车费 \go{B3} \go{D2}}{
+每天选食堂或外出。两名队友天天外出。自上次自己付车费后，若两名队友都已付过且今天自己外出，就轮到自己付车费。其余情况由随机一名队友付。最坏花费不能超预算，求最大期望满意度。
+\source{ICPC 南京站 \quad I}{https://sua.ac/wiki/2025-icpc-nanjing/contest-zh.pdf\#page=14}{https://sua.ac/wiki/2025-icpc-nanjing/tutorial-sketch-zh.pdf\#page=9}}
+\ruleline
+\block{状态}{哪些昨天的事会影响今天？}{
+保留天数 $i$、剩余预算 $q$ 和自上次自己付车费以来付过车费的队友集合 $M$，共四种集合。自己付时扣餐费和车费并清空 $M$。否则只扣自己的餐费，按两名队友付费的概率转到相应新集合。即使吃食堂，$M$ 也要更新。}
+\ruleline
+\block{顺序}{先评估一个行动的所有可能后果，再选行动}{
+从最后一天向前推。对每种行动，把当日满意度加上后继最优值的加权平均，然后在可行行动中取最大。若预算为负，或任何正概率分支无法撑到最后，就排除该行动。跳过零概率分支。末日之后合法状态值为零，初态为 $(1,m,\varnothing)$。滚动数组用 $O(m)$ 空间，总时间 $O(nm)$。}
+\barline{\textbf{迁移}\quad 先看再选时，每种结果可以用不同方案。先选再看时，同一个行动要承受所有可能后果。若结果由对手挑选，转查 \go{D5}。}

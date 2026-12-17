@@ -4,6 +4,8 @@
 
 成品：[`out/template-main.pdf`](out/template-main.pdf)
 
+另有独立的[解题索引](解题索引/README.md)，可按题面条件查找关键观察、算法选择和误用边界。[直接阅读 PDF](解题索引/out/解题索引.pdf) · [按年份和赛站查参考题目](解题索引/参考题目/README.md)
+
 ## 结构
 
 - `template-main.tex` —— 主文件（input 列表 + preamble）
